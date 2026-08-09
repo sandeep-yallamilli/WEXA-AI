@@ -299,5 +299,12 @@ ORDER BY product_impact_count DESC, total_revenue_exposure DESC
 
 ---
 
+
+*Screenshot of UI
+
+!{image alt}(https://github.com/sandeep-yallamilli/WEXA-AI/blob/3340c6cc31975adf984ef91f87095bca6621cc34/Screenshot%202026-08-09%20225915.png)
+
 *WEXA AI — Enterprise Graph Intelligence Platform*  
 *Powered by CognoDB Cloud*
+    
+
