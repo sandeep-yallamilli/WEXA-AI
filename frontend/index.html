@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WEXA AI — Enterprise Graph Intelligence (CognoDB)</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Vis.js Network for Force-Directed Interactive Graph Rendering -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body class="dark-theme">
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i data-lucide="network"></i>
+            </div>
+            <div>
+                <h1 class="logo-title">WEXA AI <span class="badge-tag">AI</span></h1>
+                <p class="logo-subtitle">Multi-Tier Supply Chain & Risk Cascade Graph Engine</p>
+            </div>
+        </div>
+
+        <!-- System Connection Status -->
+        <div class="header-right">
+            <div id="db-status-badge" class="status-badge checking">
+                <span class="status-dot"></span>
+                <span id="db-status-text">Connecting to CognoDB...</span>
+            </div>
+            <button id="btn-reseed" class="btn btn-secondary btn-sm" onclick="triggerSeedDatabase()">
+                <i data-lucide="database"></i> Seed Graph
+            </button>
+        </div>
+    </header>
+
+    <!-- App Container -->
+    <div class="app-layout">
+        <!-- Sidebar Controls & Tabs -->
+        <aside class="sidebar">
+            <nav class="nav-menu">
+                <button class="nav-btn active" onclick="switchTab('explorer')">
+                    <i data-lucide="share-2"></i> Graph Network Explorer
+                </button>
+                <button class="nav-btn" onclick="switchTab('traversal')">
+                    <i data-lucide="git-fork"></i> Multi-Hop Dependency Tree
+                </button>
+                <button class="nav-btn" onclick="switchTab('risk')">
+                    <i data-lucide="shield-alert"></i> Risk Blast Radius Simulator
+                </button>
+                <button class="nav-btn" onclick="switchTab('bottlenecks')">
+                    <i data-lucide="alert-triangle"></i> Single Point of Failure (SPOF)
+                </button>
+                <button class="nav-btn" onclick="switchTab('cypher')">
+                    <i data-lucide="terminal"></i> Cypher Workbench & SQL vs Graph
+                </button>
+                <button class="nav-btn" onclick="switchTab('cloud')">
+                    <i data-lucide="cloud"></i> CognoDB Instance Hub
+                </button>
+            </nav>
+
+            <!-- Quick Metrics Summary Card -->
+            <div class="sidebar-widget">
+                <h3><i data-lucide="bar-chart-3"></i> Database Metrics</h3>
+                <div class="metric-row">
+                    <span>Total Nodes:</span>
+                    <strong id="metric-nodes">--</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Relationships:</span>
+                    <strong id="metric-rels">--</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Products:</span>
+                    <strong id="metric-products">4</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Suppliers:</span>
+                    <strong id="metric-suppliers">8</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Active Disruptions:</span>
+                    <strong id="metric-disruptions" class="text-warning">2 Active</strong>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Panel -->
+        <main class="main-panel">
+
+            <!-- TAB 1: GRAPH NETWORK EXPLORER -->
+            <section id="tab-explorer" class="tab-content active">
+                <div class="panel-header">
+                    <h2><i data-lucide="share-2"></i> Interactive Graph Network Explorer</h2>
+                    <div class="filter-controls">
+                        <select id="filter-node-group" onchange="filterGraphNodes()">
+                            <option value="ALL">All Node Labels</option>
+                            <option value="Product">Products</option>
+                            <option value="Component">Components</option>
+                            <option value="Supplier">Suppliers</option>
+                            <option value="Facility">Facilities</option>
+                            <option value="Location">Locations</option>
+                            <option value="Disruption">Disruptions</option>
+                        </select>
+                        <input type="text" id="search-node-input" placeholder="Search node name..."
+                            onkeyup="searchGraphNodes()">
+                        <button class="btn btn-secondary btn-sm" onclick="resetGraphView()">
+                            <i data-lucide="refresh-cw"></i> Reset View
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Vis.js Canvas & Node Details Sidebar -->
+                <div class="graph-visualizer-container">
+                    <div id="vis-graph-canvas" class="graph-canvas"></div>
+
+                    <!-- Node Inspector Sidebar -->
+                    <div id="node-inspector" class="node-inspector hidden">
+                        <div class="inspector-header">
+                            <h3 id="inspect-title">Node Title</h3>
+                            <button class="close-btn" onclick="closeInspector()">&times;</button>
+                        </div>
+                        <div id="inspect-body" class="inspector-body">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: MULTI-HOP DEPENDENCY TREE -->
+            <section id="tab-traversal" class="tab-content">
+                <div class="panel-header">
+                    <h2><i data-lucide="git-fork"></i> Multi-Hop Cypher Dependency Traversal (N-Hops)</h2>
+                    <p class="panel-desc">Traverse product bill of materials down to sub-components, raw elements, and
+                        sub-tier suppliers using openCypher <code>[*1..5]</code> path matching.</p>
+                </div>
+
+                <div class="card-grid">
+                    <div class="card card-input">
+                        <label for="select-product">Select Finished Product:</label>
+                        <select id="select-product" class="form-select">
+                            <option value="PROD-EV01">PROD-EV01 — Titan EV Truck ($4.2B Revenue)</option>
+                            <option value="PROD-EV02">PROD-EV02 — AeroX Urban Drone ($1.8B Revenue)</option>
+                            <option value="PROD-S01">PROD-S01 — HyperBlade Edge AI Server ($2.5B Revenue)</option>
+                            <option value="PROD-S02">PROD-S02 — QuantumShield Cyber Appliance ($1.1B Revenue)</option>
+                        </select>
+
+                        <button class="btn btn-primary" onclick="loadProductDependencyTree()">
+                            <i data-lucide="search"></i> Traverse Multi-Hop Graph
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dependency Breakdown Results -->
+                <div id="traversal-results" class="results-container mt-4">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Hop Level</th>
+                                    <th>Relationship</th>
+                                    <th>Item / Component Name</th>
+                                    <th>Type & Tier</th>
+                                    <th>Criticality</th>
+                                    <th>Supplier Name</th>
+                                    <th>Country</th>
+                                </tr>
+                            </thead>
+                            <tbody id="traversal-table-body">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">Select a product and click Traverse
+                                        Multi-Hop Graph</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: RISK BLAST RADIUS SIMULATOR -->
+            <section id="tab-risk" class="tab-content">
+                <div class="panel-header">
+                    <h2><i data-lucide="shield-alert"></i> Risk Blast Radius & Disruption Cascade Simulator</h2>
+                    <p class="panel-desc">Simulate how a disruption (e.g. Typhoon, Port Embargo, Strike) propagates
+                        downstream through facilities, suppliers, and finished products.</p>
+                </div>
+
+                <div class="risk-control-box">
+                    <label for="select-disruption">Select Disruption Scenario:</label>
+                    <select id="select-disruption" class="form-select">
+                        <option value="DIS-01">DIS-01: Category 5 Typhoon Kai in Taiwan (CRITICAL)</option>
+                        <option value="DIS-02">DIS-02: Strait Port Logistics Embargo in China (HIGH)</option>
+                        <option value="DIS-03">DIS-03: Atacama Lithium Miner Strike in Chile (MEDIUM)</option>
+                    </select>
+
+                    <button class="btn btn-danger" onclick="runRiskSimulation()">
+                        <i data-lucide="zap"></i> Simulate Blast Radius
+                    </button>
+                </div>
+
+                <!-- Simulation Summary Banner -->
+                <div id="risk-summary-banner" class="risk-banner hidden">
+                    <div class="banner-stat">
+                        <span class="label">Disruption Scenario:</span>
+                        <strong id="risk-banner-name">--</strong>
+                    </div>
+                    <div class="banner-stat">
+                        <span class="label">Affected Products:</span>
+                        <strong id="risk-banner-count">0</strong>
+                    </div>
+                    <div class="banner-stat">
+                        <span class="label">Total Financial Exposure:</span>
+                        <strong id="risk-banner-exposure" class="text-danger">$0</strong>
+                    </div>
+                </div>
+
+                <div id="risk-cascade-results" class="mt-4">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Disruption</th>
+                                    <th>Severity</th>
+                                    <th>Impacted Entity</th>
+                                    <th>Affected Finished Product</th>
+                                    <th>Revenue Exposure</th>
+                                    <th>Hops</th>
+                                    <th>Downstream Graph Path</th>
+                                </tr>
+                            </thead>
+                            <tbody id="risk-table-body">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">Click Simulate Blast Radius to
+                                        compute risk propagation graph</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: SINGLE POINT OF FAILURE BOTTLENECK ANALYSIS -->
+            <section id="tab-bottlenecks" class="tab-content">
+                <div class="panel-header">
+                    <h2><i data-lucide="alert-triangle"></i> Single Point of Failure (SPOF) Bottlenecks</h2>
+                    <p class="panel-desc">Identify suppliers with high graph centrality whose disruption jeopardizes
+                        multiple high-margin revenue products.</p>
+                </div>
+
+                <div class="mt-4">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Supplier Name</th>
+                                    <th>Country</th>
+                                    <th>Supplied Components</th>
+                                    <th>Dependent Finished Products</th>
+                                    <th>Product Count</th>
+                                    <th>Total Revenue Exposure</th>
+                                    <th>Risk Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bottlenecks-table-body">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">Loading graph bottleneck metrics...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: CYPHER WORKBENCH & SQL BENCHMARK -->
+            <section id="tab-cypher" class="tab-content">
+                <div class="panel-header">
+                    <h2><i data-lucide="terminal"></i> Cypher Query Workbench & SQL Benchmark</h2>
+                    <p class="panel-desc">Run openCypher queries directly against CognoDB and compare performance with
+                        relational SQL.</p>
+                </div>
+
+                <div class="cypher-editor-card">
+                    <div class="editor-header">
+                        <label for="sample-queries">Sample Queries:</label>
+                        <select id="sample-queries" class="form-select form-select-sm"
+                            onchange="loadSampleCypherQuery()">
+                            <option value="q1">Query 1: Multi-Hop Traversal (Product -> Components -> Suppliers)
+                            </option>
+                            <option value="q2">Query 2: Risk Cascade Blast Radius</option>
+                            <option value="q3">Query 3: SPOF High-Centrality Supplier Bottlenecks</option>
+                            <option value="q4">Query 4: Count All Nodes & Labels</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" onclick="executeCustomCypher()">
+                            <i data-lucide="play"></i> Execute Cypher
+                        </button>
+                    </div>
+                    <textarea id="cypher-input" class="code-textarea" rows="6"></textarea>
+                </div>
+
+                <!-- Response Panel -->
+                <div class="mt-4">
+                    <h3>Execution Output (<span id="cypher-record-count">0</span> records)</h3>
+                    <pre id="cypher-json-output"
+                        class="json-code-block">Click "Execute Cypher" to run the query against CognoDB.</pre>
+                </div>
+
+                <!-- SQL vs Graph Cypher Comparison Section -->
+                <div class="sql-comparison-container mt-6">
+                    <h3><i data-lucide="scale"></i> "Why a Graph Database?" — openCypher vs Relational SQL</h3>
+                    <p id="sql-comp-explanation" class="text-muted"></p>
+
+                    <div class="code-comparison-grid">
+                        <div class="code-box">
+                            <div class="code-title badge-cypher"><i data-lucide="cpu"></i> openCypher (CognoDB)</div>
+                            <pre id="code-cypher-box" class="code-content"></pre>
+                        </div>
+                        <div class="code-box">
+                            <div class="code-title badge-sql"><i data-lucide="database"></i> Relational SQL
+                                (PostgreSQL/MySQL)</div>
+                            <pre id="code-sql-box" class="code-content"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: COGNODB INSTANCE HUB -->
+            <section id="tab-cloud" class="tab-content">
+                <div class="panel-header">
+                    <h2><i data-lucide="cloud"></i> CognoDB Instance & Connection Diagnostic</h2>
+                </div>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>Connection Configuration</h3>
+                        <div id="connection-details-box" class="info-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>CognoDB Setup Instructions</h3>
+                        <ol class="step-list">
+                            <li>Sign up at <strong>https://console.cognodb.com</strong> (Free tier, no credit card
+                                required).</li>
+                            <li>Create a <strong>c0 instance</strong> in your preferred region.</li>
+                            <li>Copy the generated password and URI
+                                <code>bolt+s://&lt;instance-id&gt;.databases.cognodb.cloud</code>.
+                            </li>
+                            <li>Update your <code>.env</code> file:
+                                <pre class="env-snippet">COGNODB_URI=bolt+s://your-instance.databases.cognodb.cloud
+COGNODB_USER=cognodb
+COGNODB_PASSWORD=your-saved-password</pre>
+                            </li>
+                            <li>Click <strong>Seed Graph Database</strong> below to populate schema and dataset.</li>
+                        </ol>
+                        <button class="btn btn-success btn-block mt-3" onclick="triggerSeedDatabase()">
+                            <i data-lucide="database"></i> Trigger Seeder Now
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
