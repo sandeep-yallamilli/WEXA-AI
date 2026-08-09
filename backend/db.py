@@ -27,9 +27,10 @@ def get_driver() -> Optional[Driver]:
         _driver = GraphDatabase.driver(
             COGNODB_URI,
             auth=(COGNODB_USER, COGNODB_PASSWORD),
-            max_connection_lifetime=30 * 60,
+            max_connection_lifetime=3 * 60,
             max_connection_pool_size=50,
-            connection_acquisition_timeout=15.0
+            connection_acquisition_timeout=10.0,
+            liveness_check_timeout=1.0
         )
         _driver.verify_connectivity()
         print("[CognoDB DB] Connected successfully to CognoDB instance!")
@@ -42,6 +43,7 @@ def get_driver() -> Optional[Driver]:
 
 def check_db_connection() -> Dict[str, Any]:
     """Check database connection status and return status metadata."""
+    global _driver
     driver = get_driver()
     if driver is None:
         return {
@@ -61,6 +63,7 @@ def check_db_connection() -> Dict[str, Any]:
             "message": "Successfully connected to CognoDB Cloud Instance via Bolt 5.0+"
         }
     except Exception as e:
+        _driver = None
         return {
             "status": "UNREACHABLE",
             "connected": False,
@@ -74,19 +77,19 @@ def check_db_connection() -> Dict[str, Any]:
 def run_cypher_query(query: str, parameters: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """
     Execute a parameterized Cypher query against CognoDB.
-    Falls back to mock data provider if CognoDB is disconnected.
+    Automatically retries on defunct connections and falls back to mock data if CognoDB is offline.
     """
-    driver = get_driver()
+    global _driver
     if parameters is None:
         parameters = {}
 
+    driver = get_driver()
     if driver is not None:
         try:
             with driver.session() as session:
                 result = session.run(query, parameters)
                 records = []
                 for record in result:
-                    # Convert Neo4j Node/Relationship objects to serializable dicts
                     record_dict = {}
                     for key in record.keys():
                         val = record[key]
@@ -95,7 +98,35 @@ def run_cypher_query(query: str, parameters: Optional[Dict[str, Any]] = None) ->
                 return records
         except Exception as e:
             print(f"[CognoDB DB] Query execution error: {e}")
-            raise e
+            print("[CognoDB DB] Connection lost or defunct. Resetting driver connection pool...")
+            try:
+                if _driver:
+                    _driver.close()
+            except Exception:
+                pass
+            _driver = None
+
+            # Retry once with a freshly initialized connection
+            retry_driver = get_driver()
+            if retry_driver is not None:
+                try:
+                    print("[CognoDB DB] Retrying query with fresh connection...")
+                    with retry_driver.session() as session:
+                        result = session.run(query, parameters)
+                        records = []
+                        for record in result:
+                            record_dict = {}
+                            for key in record.keys():
+                                val = record[key]
+                                record_dict[key] = _serialize_neo4j_value(val)
+                            records.append(record_dict)
+                        return records
+                except Exception as retry_err:
+                    print(f"[CognoDB DB] Retry failed: {retry_err}. Falling back to local mock graph engine.")
+                    _driver = None
+
+            # Smooth fallback to local mock execution if database is unreachable or times out
+            return _mock_cypher_execution(query, parameters)
     else:
         # Local mock graph engine fallback when disconnected
         return _mock_cypher_execution(query, parameters)

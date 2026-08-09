@@ -1,4 +1,4 @@
-# NexusSupply AI — REST API Endpoint Specification
+# WEXA AI — REST API Endpoint Specification
 
 This document details all REST API endpoints provided by the FastAPI backend server (`backend/main.py`).
 

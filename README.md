@@ -1,4 +1,4 @@
-# NexusSupply AI — Global Supply Chain & Multi-Tier Risk Cascade Platform
+# WEXA AI — Global Supply Chain & Multi-Tier Risk Cascade Platform
 
 > **CognoDB Take-Home Assignment Submission — Wexa AI**  
 > **Author:** Sandeep  
@@ -299,5 +299,5 @@ ORDER BY product_impact_count DESC, total_revenue_exposure DESC
 
 ---
 
-*NexusSupply AI — Enterprise Graph Intelligence Platform*  
+*WEXA AI — Enterprise Graph Intelligence Platform*  
 *Powered by CognoDB Cloud*

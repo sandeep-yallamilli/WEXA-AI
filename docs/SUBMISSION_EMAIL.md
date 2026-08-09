@@ -14,7 +14,7 @@ Copy and send the following email to **hr@wexa.ai**:
 I am pleased to submit my completed take-home assignment for **CognoDB Assignment 2 – Application**.
 
 ### Application Summary
-I have built **NexusSupply AI**, an enterprise global supply chain resilience and risk cascade intelligence platform backed by **CognoDB Cloud** (openCypher over Bolt 5.0+ protocol).
+I have built **WEXA AI**, an enterprise global supply chain resilience and risk cascade intelligence platform backed by **CognoDB Cloud** (openCypher over Bolt 5.0+ protocol).
 
 - **GitHub Repository URL:** `https://github.com/your-username/CognoDB-Assignment`
 - **Hosted Application Demo:** `http://localhost:8000` (or your deployed Vercel/Render link)
